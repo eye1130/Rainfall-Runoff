@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{% if basin %}编辑{% else %}新增{% endif %}流域 - 入库流量计算{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{% if basin %}编辑流域{% else %}新增流域{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required
+                               value="{{ basin.name if basin else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">集雨面积 (km²) <span class="text-danger">*</span></label>
+                        <input type="number" name="area" class="form-control" step="0.01" required
+                               value="{{ basin.area if basin else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">径流系数 C（默认）</label>
+                        <input type="number" name="default_c" class="form-control" step="0.01" min="0" max="1"
+                               value="{{ basin.default_c if basin else 0.5 }}">
+                        <div class="form-text">取值范围 0~1，常用值：城镇0.7~0.9，农田0.5~0.7，林地0.3~0.5</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea name="note" class="form-control" rows="3">{{ basin.note if basin else '' }}</textarea>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('basin.list') }}" class="btn btn-outline-secondary">返回</a>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

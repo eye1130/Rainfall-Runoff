@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}流域参数 - 入库流量计算{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">流域参数管理</h5>
+        <a href="{{ url_for('basin.add') }}" class="btn btn-primary btn-sm">新增流域</a>
+    </div>
+    <div class="card-body">
+        {% if basins %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>集雨面积 (km²)</th>
+                        <th>径流系数 C</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in basins %}
+                    <tr>
+                        <td>{{ b.id }}</td>
+                        <td>{{ b.name }}</td>
+                        <td>{{ b.area }}</td>
+                        <td>{{ b.default_c }}</td>
+                        <td>{{ b.note or '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('basin.edit', id=b.id) }}" class="btn btn-sm btn-outline-primary">编辑</a>
+                            <form action="{{ url_for('basin.delete', id=b.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('确定删除「{{ b.name }}」？相关降雨数据和计算结果也将被删除。');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">暂无流域数据，请先<a href="{{ url_for('basin.add') }}">新增流域</a>。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}导入降雨数据 - 入库流量计算{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">从文件导入降雨数据</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>支持格式：</strong> .xlsx、.xls、.csv<br>
+                    <strong>自动识别：</strong> 系统会自动匹配"时间"和"降雨"列<br>
+                    <strong>支持的列名：</strong> 时间/time/时段/日期，降雨/rainfall/雨量/降水/降雨量
+                </div>
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">目标流域 <span class="text-danger">*</span></label>
+                        <select name="basin_id" class="form-select" required>
+                            <option value="">-- 请选择 --</option>
+                            {% for b in basins %}
+                            <option value="{{ b.id }}">{{ b.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">数据来源</label>
+                        <select name="source" class="form-select">
+                            <option value="Excel导入">Excel导入</option>
+                            <option value="系统导出">系统导出</option>
+                            <option value="自动监测">自动监测</option>
+                            <option value="手工记录">手工记录</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">选择文件 <span class="text-danger">*</span></label>
+                        <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('rainfall.list') }}" class="btn btn-outline-secondary">返回</a>
+                        <button type="submit" class="btn btn-success">导入</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}径流计算 - 入库流量计算{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0">径流计算</h5>
+            </div>
+            <div class="card-body">
+                <form id="calcForm" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">选择流域</label>
+                        <select name="basin_id" class="form-select" required>
+                            <option value="">-- 请选择 --</option>
+                            {% for b in basins %}
+                            <option value="{{ b.id }}" {% if selected_basin and selected_basin.id == b.id %}selected{% endif %}>
+                                {{ b.name }}（面积: {{ b.area }} km²，C: {{ b.default_c }}）
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">开始时间</label>
+                        <input type="datetime-local" name="start_time" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">结束时间</label>
+                        <input type="datetime-local" name="end_time" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">时段长度(分钟)</label>
+                        <select name="interval_minutes" class="form-select">
+                            <option value="60">60</option>
+                            <option value="30">30</option>
+                            <option value="15">15</option>
+                            <option value="10">10</option>
+                            <option value="6">6</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">径流系数（留空用默认）</label>
+                        <input type="number" step="0.01" min="0" max="1" name="custom_c" class="form-control">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">计算</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-3" id="resultCard" style="display: none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0" id="resultTitle"></h5>
+                <a id="exportBtn" href="#" class="btn btn-success btn-sm">导出Excel</a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="chart" style="height: 400px;"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-sm table-striped" id="resultTable">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>降雨(mm)</th>
+                                        <th>强度(mm/h)</th>
+                                        <th>流量(m³/s)</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('calcForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+
+    fetch('{{ url_for("calculate.run") }}', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                alert(data.error);
+                return;
+            }
+
+            const card = document.getElementById('resultCard');
+            card.style.display = 'block';
+
+            document.getElementById('resultTitle').textContent =
+                `${data.basin_name} | 面积: ${data.area} km² | 径流系数: ${data.coefficient} | 时段: ${data.interval_minutes}min`;
+
+            const exportUrl = '{{ url_for("report.export", basin_id=0) }}'.replace('0', document.querySelector('[name=basin_id]').value);
+            document.getElementById('exportBtn').href = exportUrl;
+
+            const tbody = document.querySelector('#resultTable tbody');
+            tbody.innerHTML = '';
+            const times = [];
+            const runoffData = [];
+            const rainfallData = [];
+
+            data.data.forEach(row => {
+                times.push(row.time);
+                runoffData.push(row.runoff);
+                rainfallData.push(row.rainfall);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row.time}</td><td>${row.rainfall}</td><td>${row.intensity}</td><td>${row.runoff}</td>`;
+                tbody.appendChild(tr);
+            });
+
+            const chart = echarts.init(document.getElementById('chart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['降雨量(mm)', '入库流量(m³/s)'] },
+                grid: { left: '5%', right: '5%', bottom: '10%' },
+                xAxis: {
+                    type: 'category',
+                    data: times,
+                    axisLabel: { rotate: 45, fontSize: 10 }
+                },
+                yAxis: [
+                    { type: 'value', name: '降雨量(mm)', inverse: true },
+                    { type: 'value', name: '流量(m³/s)' }
+                ],
+                series: [
+                    {
+                        name: '降雨量(mm)',
+                        type: 'bar',
+                        yAxisIndex: 0,
+                        data: rainfallData,
+                        itemStyle: { color: '#91CC75' }
+                    },
+                    {
+                        name: '入库流量(m³/s)',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: runoffData,
+                        smooth: true,
+                        lineStyle: { color: '#5470C6' },
+                        itemStyle: { color: '#5470C6' }
+                    }
+                ]
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        })
+        .catch(err => alert('计算失败: ' + err.message));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}降雨数据 - 入库流量计算{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">降雨数据</h5>
+        <div>
+            <a href="{{ url_for('rainfall.add') }}" class="btn btn-primary btn-sm">手工录入</a>
+            <a href="{{ url_for('rainfall.import_file') }}" class="btn btn-success btn-sm">文件导入</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form class="row g-3 mb-3" method="GET">
+            <div class="col-auto">
+                <select name="basin_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">所有流域</option>
+                    {% for b in basins %}
+                    <option value="{{ b.id }}" {% if selected_basin_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>流域</th>
+                        <th>时间</th>
+                        <th>降雨量 (mm)</th>
+                        <th>数据来源</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.id }}</td>
+                        <td>{{ r.basin.name }}</td>
+                        <td>{{ r.time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ r.rainfall }}</td>
+                        <td>{{ r.source }}</td>
+                        <td>
+                            <form action="{{ url_for('rainfall.delete', id=r.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('确定删除此记录？');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">暂无降雨数据。<a href="{{ url_for('rainfall.add') }}">手工录入</a> 或 <a href="{{ url_for('rainfall.import_file') }}">导入文件</a>。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
